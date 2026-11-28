@@ -1,0 +1,145 @@
+package canvas
+
+import (
+	"encoding/json"
+	"fmt"
+
+	"github.com/linmjie/linvas-cli/account"
+)
+
+// maybe change any to a proper generic or interface later
+func GetAssignments(accountName string, course any) ([]Assignment, error) {
+	account, ok := account.Get(accountName)
+	if !ok {
+		return nil, fmt.Errorf("Getting assignment list for course %v: Not a valid account: %v ",
+			course, accountName)
+	}
+
+	var courseId Id
+	switch value := course.(type) {
+	case Id:
+		courseId = value
+	case string:
+		id, ok := account.GetCourseByAlias(value)
+		if !ok {
+			return nil, fmt.Errorf("Getting assignment list for course %v: %v is not a valid course alias ",
+				course, course)
+		}
+		courseId = Id(id)
+	default:
+		panic("")
+	}
+
+	responseBuf, err := account.GetBody("courses", courseId, "assignments")
+	if err != nil {
+		return nil, fmt.Errorf("in getting assignment list for course %v: %v ", course , err)
+	}
+
+	assignments := []Assignment{}
+	if err := json.Unmarshal(responseBuf, &assignments); err != nil {
+		return nil, fmt.Errorf("in getting assignment list for course %v: %v ", course , err)
+	}
+
+	return assignments, nil
+}
+
+type Assignment struct {
+	Id   Id     `json:"id"`
+	Name string `json:"name"`
+	// ignoring everything else lol
+}
+
+/*
+Example Assignment
+{
+  "id": 4,
+  "name": "some assignment",
+  "description": "<p>Do the following:</p>...",
+  "created_at": "2012-07-01T23:59:00-06:00",
+  "updated_at": "2012-07-01T23:59:00-06:00",
+  "due_at": "2012-07-01T23:59:00-06:00",
+  "lock_at": "2012-07-01T23:59:00-06:00",
+  "unlock_at": "2012-07-01T23:59:00-06:00",
+  "has_overrides": true,
+  "all_dates": null,
+  "course_id": 123,
+  "html_url": "https:
+  "submissions_download_url": "https:
+  "assignment_group_id": 2,
+  "due_date_required": true,
+  "allowed_extensions": ["docx", "ppt"],
+  "max_name_length": 15,
+  "turnitin_enabled": true,
+  "vericite_enabled": true,
+  "turnitin_settings": null,
+  "grade_group_students_individually": false,
+  "external_tool_tag_attributes": null,
+  "peer_reviews": false,
+  "automatic_peer_reviews": false,
+  "peer_review_count": 0,
+  "peer_reviews_assign_at": "2012-07-01T23:59:00-06:00",
+  "intra_group_peer_reviews": false,
+  "group_category_id": 1,
+  "needs_grading_count": 17,
+  "needs_grading_count_by_section": [{"section_id":"123456","needs_grading_count":5}, {"section_id":"654321","needs_grading_count":0}],
+  "position": 1,
+  "post_to_sis": true,
+  "integration_id": "12341234",
+  "integration_data": {"5678":"0954"},
+  "points_possible": 12.0,
+  "submission_types": ["online_text_entry"],
+  "has_submitted_submissions": true,
+  "grading_type": "points",
+  "grading_standard_id": null,
+  "published": true,
+  "unpublishable": false,
+  "only_visible_to_overrides": false,
+  "locked_for_user": false,
+  "lock_info": null,
+  "lock_explanation": "This assignment is locked until September 1 at 12:00am",
+  "quiz_id": 620,
+  "anonymous_submissions": false,
+  "discussion_topic": null,
+  "freeze_on_copy": false,
+  "frozen": false,
+  "frozen_attributes": ["title"],
+  "submission": null,
+  "use_rubric_for_grading": true,
+  "rubric_settings": {"points_possible":"12"},
+  "rubric": null,
+  "assignment_visibility": [137, 381, 572],
+  "overrides": null,
+  "omit_from_final_grade": true,
+  "hide_in_gradebook": true,
+  "moderated_grading": true,
+  "grader_count": 3,
+  "final_grader_id": 3,
+  "grader_comments_visible_to_graders": true,
+  "graders_anonymous_to_graders": true,
+  "grader_names_visible_to_final_grader": true,
+  "anonymous_grading": true,
+  "allowed_attempts": 2,
+  "post_manually": true,
+  "score_statistics": null,
+  "can_submit": true,
+  "ab_guid": ["ABCD", "EFGH"],
+  "academic_integrity_pledge": "This submission reflects my own ideas and work",
+  "annotatable_attachment_id": null,
+  "anonymize_students": false,
+  "require_lockdown_browser": false,
+  "important_dates": false,
+  "muted": false,
+  "anonymous_peer_reviews": false,
+  "anonymous_instructor_annotations": false,
+  "graded_submissions_exist": false,
+  "is_quiz_assignment": false,
+  "in_closed_grading_period": false,
+  "can_duplicate": false,
+  "original_course_id": 4,
+  "original_assignment_id": 4,
+  "original_lti_resource_link_id": 4,
+  "original_assignment_name": "some assignment",
+  "original_quiz_id": 4,
+  "workflow_state": "unpublished"
+}
+*/
