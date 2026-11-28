@@ -20,7 +20,9 @@ func main() {
 	if err != nil {
 	    log.Fatal(err)
 	}
+}
 
+func randomTesting() {
 	// hardcoded testing; no cli args yet
 	_, ok := account.Get("gsst")
 	if !ok {
