@@ -3,12 +3,13 @@ package canvas
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 
 	"github.com/linmjie/linvas-cli/account"
 )
 
 // maybe change any to a proper generic or interface later
-func GetAssignments(accountName string, course any) ([]Assignment, error) {
+func GetAssignments(accountName string, course string) ([]Assignment, error) {
 	account, ok := account.Get(accountName)
 	if !ok {
 		return nil, fmt.Errorf("Getting assignment list for course %v: Not a valid account: %v ",
@@ -16,28 +17,26 @@ func GetAssignments(accountName string, course any) ([]Assignment, error) {
 	}
 
 	var courseId Id
-	switch value := course.(type) {
-	case Id:
-		courseId = value
-	case string:
-		id, ok := account.GetCourseByAlias(value)
+	value, err := strconv.ParseUint(course, 10, 64)
+	if err == nil {
+		courseId = Id(value)
+	} else {
+		id, ok := account.GetCourseByAlias(course)
 		if !ok {
 			return nil, fmt.Errorf("Getting assignment list for course %v: %v is not a valid course alias ",
 				course, course)
 		}
 		courseId = Id(id)
-	default:
-		panic("")
 	}
 
 	responseBuf, err := account.GetBody("courses", courseId, "assignments")
 	if err != nil {
-		return nil, fmt.Errorf("in getting assignment list for course %v: %v ", course , err)
+		return nil, fmt.Errorf("in getting assignment list for course %v: %v ", course, err)
 	}
 
 	assignments := []Assignment{}
 	if err := json.Unmarshal(responseBuf, &assignments); err != nil {
-		return nil, fmt.Errorf("in getting assignment list for course %v: %v ", course , err)
+		return nil, fmt.Errorf("in getting assignment list for course %v: %v ", course, err)
 	}
 
 	return assignments, nil

@@ -12,25 +12,27 @@ import (
 func Serialize() error {
 	path, err := getConfigFilePath()
 	// 0644 is default file permissions; maybe an enum will be made later
-	file, err := os.OpenFile(path, os.O_CREATE | os.O_WRONLY, 0644)
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 
 	if err != nil {
 		return err
 	}
 
-	accounts := slices.Collect(maps.Values(registry))
+	accounts := slices.Collect(maps.Values(Registry))
 
-	accountsBuf := []accountBuf{}
+	fileBuf := jsonBuf{}
 	for _, account := range accounts {
+		// fmt.Printf("in serialization: %v\n", account)
 		courseAliases := []courseAlias{}
 		for alias, id := range account.CourseAliases {
 			courseAliases = append(courseAliases, courseAlias{alias, id})
 		}
-		accountsBuf = append(accountsBuf, accountBuf{
+		fileBuf.Accounts = append(fileBuf.Accounts, accountBuf{
 			account.Name, account.Token, account.Url, courseAliases})
 	}
+	fileBuf.ActiveAccount, _ = GetActiveAccount()
 
-	byteBuf, err := json.Marshal(accountsBuf)
+	byteBuf, err := json.Marshal(fileBuf)
 	if err != nil {
 		return err
 	}
@@ -54,12 +56,12 @@ func Deserialize() error {
 		return err
 	}
 
-	accounts := []accountBuf{}
-	if err := json.Unmarshal(byteBuf, &accounts); err != nil {
+	fileBuf := jsonBuf{}
+	if err := json.Unmarshal(byteBuf, &fileBuf); err != nil {
 		return err
 	}
 
-	for _, accountBuf := range accounts {
+	for _, accountBuf := range fileBuf.Accounts {
 		account := Register(accountBuf.Name, accountBuf.Token, accountBuf.Url)
 		for _, courseAlias := range accountBuf.CourseAliases {
 			ok := account.AddCourseAlias(courseAlias.Alias, courseAlias.Id)
@@ -67,6 +69,11 @@ func Deserialize() error {
 				return fmt.Errorf("course id '%v' is not valid", courseAlias.Id)
 			}
 		}
+	}
+	ok := SetActiveAccount(fileBuf.ActiveAccount)
+	// empty default account silently does nothing
+	if !ok && defaultAccount != "" {
+		return fmt.Errorf("Account '%v' does not exist; cannot use as default", fileBuf.ActiveAccount)
 	}
 
 	return nil
@@ -83,6 +90,11 @@ func getConfigFilePath() (string, error) {
 
 	path := filepath.Join(configDir, ".linvas.json")
 	return path, nil
+}
+
+type jsonBuf struct {
+	Accounts      []accountBuf `json:"accounts"`
+	ActiveAccount string       `json:"active_account"`
 }
 
 type accountBuf struct {

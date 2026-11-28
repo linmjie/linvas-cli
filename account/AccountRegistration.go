@@ -9,16 +9,17 @@ type Id = uint64
 
 var client = &http.Client{}
 
-var registry = map[string]Account{}
+// maybe I'll put the cli stuff in this package so this doesn't have to be public
+var Registry = map[string]Account{}
 
 func Register(name string, token string, url string) Account {
 	apiUrl := getApiUrl(url)
-	registry[name] = Account{name, token, apiUrl, map[string]Id{}}
-	return registry[name]
+	Registry[name] = Account{name, token, apiUrl, map[string]Id{}}
+	return Registry[name]
 }
 
 func Get(name string) (Account, bool) {
-	account, ok := registry[name]
+	account, ok := Registry[name]
 	return account, ok
 }
 

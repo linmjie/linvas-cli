@@ -1,0 +1,54 @@
+/*
+Copyright © 2026 NAME HERE <EMAIL ADDRESS>
+*/
+package cmd
+
+import (
+	"fmt"
+
+	"github.com/linmjie/linvas-cli/account"
+	"github.com/linmjie/linvas-cli/canvas"
+	"github.com/spf13/cobra"
+)
+
+// courseListCmd represents the courseList command
+var courseListCmd = &cobra.Command{
+	Use:   "list",
+	Short: "A brief description of your command",
+	Long: `A longer description that spans multiple lines and likely contains examples
+and usage of using your command. For example:
+
+Cobra is a CLI library for Go that empowers applications.
+This application is a tool to generate the needed files
+to quickly create a Cobra application.`,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		acc, ok := account.GetActiveAccount()
+		if !ok {
+			return fmt.Errorf("No active account")
+		}
+
+		courses, err := canvas.GetCourses(acc)
+		if err != nil {
+			return nil
+		}
+
+		for _, course := range courses {
+			fmt.Printf("id: %-15v course name: %-50v\n", course.Id, course.Name)
+		}
+		return nil
+	},
+}
+
+func init() {
+	courseCmd.AddCommand(courseListCmd)
+
+	// Here you will define your flags and configuration settings.
+
+	// Cobra supports Persistent Flags which will work for this command
+	// and all subcommands, e.g.:
+	// courseListCmd.PersistentFlags().String("foo", "", "A help for foo")
+
+	// Cobra supports local flags which will only run when this command
+	// is called directly, e.g.:
+	// courseListCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
+}

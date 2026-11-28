@@ -1,11 +1,16 @@
+/*
+Copyright © 2026 NAME HERE <EMAIL ADDRESS>
+*/
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log"
+	"os"
 
 	"github.com/linmjie/linvas-cli/account"
-	"github.com/linmjie/linvas-cli/canvas"
+	"github.com/linmjie/linvas-cli/cmd"
 )
 
 func main() {
@@ -17,35 +22,11 @@ func main() {
 	}()
 
 	err := account.Deserialize()
-	if err != nil {
-	    log.Fatal(err)
-	}
-}
-
-func randomTesting() {
-	// hardcoded testing; no cli args yet
-	_, ok := account.Get("gsst")
-	if !ok {
-		log.Fatal("bruh")
-	}
-	// fmt.Println(zeaccount)
-
-	courses, err := canvas.GetCourses("gsst")
-	if err != nil {
+	if errors.Is(err, os.ErrNotExist) {
+		fmt.Printf("%v; please create one using 'linvas account create'\n", err)
+	} else if err != nil {
 		log.Fatal(err)
 	}
-	for _, course := range courses {
-		fmt.Printf("id: %-6v course name: %-50v\n", course.Id, course.Name)
-	}
-	fmt.Println()
 
-	// hardcoded index
-	// index 4 corresponds to cs
-	assignments, err := canvas.GetAssignments("gsst", courses[4].Id)
-	if err != nil {
-	    log.Fatal(err)
-	}
-	for _, assignment := range assignments {
-		fmt.Printf("id: %-6v assignment name: %-50v\n", assignment.Id, assignment.Name)
-	}
+	cmd.Execute()
 }

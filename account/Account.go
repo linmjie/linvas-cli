@@ -1,5 +1,7 @@
 package account
 
+var defaultAccount = ""
+
 type Account struct {
 	Name          string
 	Token         string
@@ -15,4 +17,21 @@ func (this *Account) AddCourseAlias(alias string, courseId Id) bool {
 func (this *Account) GetCourseByAlias(alias string) (Id, bool) {
 	id, ok := this.CourseAliases[alias]
 	return id, ok
+}
+
+func GetActiveAccount() (string, bool) {
+	if defaultAccount == "" {
+		return "", false
+	}
+
+	return defaultAccount, true
+}
+
+func SetActiveAccount(name string) (bool) {
+	if _, ok := Get(name); !ok {
+		return false
+	}
+
+	defaultAccount = name
+	return true
 }
